@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Garden scene architecture
+- Keep Three.js initialization dynamically imported inside the client effect so SSR never executes WebGL or canvas code.
+- Keep the garden backdrop and transparent flower arch as separate CDN assets and separate scene objects so either can be replaced independently.
+- Preserve target TanStack runtime files and pinned versions when importing visual source to avoid framework regressions.

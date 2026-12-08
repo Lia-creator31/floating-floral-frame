@@ -1,0 +1,53 @@
+{
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "GitHub garden scene",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None; 15 tests passed and desktop/mobile scene checked without runtime errors"
+    },
+    {
+      "capability": "assets",
+      "source": "Bundled garden and character images",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None; 15 tests passed and desktop/mobile scene checked without runtime errors"
+    },
+    {
+      "capability": "database",
+      "source": "No database call sites or schema",
+      "outcome": "not applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "auth",
+      "source": "No identity or auth call sites",
+      "outcome": "not applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "providers",
+      "source": "No external runtime integrations",
+      "outcome": "not applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "verification",
+      "source": "Garden animation",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": "None; 15 tests passed and desktop/mobile scene checked without runtime errors"
+    },
+    {
+      "capability": "cutover",
+      "source": "Public source repository",
+      "outcome": "preserve",
+      "status": "not requested",
+      "next_action": "Source GitHub repository is unchanged; work saved in this Lovable project"
+    }
+  ]
+}
