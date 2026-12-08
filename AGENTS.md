@@ -33,3 +33,4 @@ use the editor.
 - Keep Three.js initialization dynamically imported inside the client effect so SSR never executes WebGL or canvas code.
 - Keep the garden backdrop and transparent flower arch as separate CDN assets and separate scene objects so either can be replaced independently.
 - Preserve target TanStack runtime files and pinned versions when importing visual source to avoid framework regressions.
+- Keep camera framing time-invariant and update it only for viewport resizing; expose projected scenery bounds in the existing development-only garden hook to verify stationary framing.

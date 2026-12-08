@@ -16,6 +16,7 @@ import {
   WALK_FOOT_LIFT,
   WALK_KNEE_BEND,
   evaluateCoupleState,
+  evaluateCameraState,
   evaluateHeroButterflyProgress,
   evaluateFootState,
   evaluateWalkingVertex,
@@ -24,6 +25,15 @@ import {
 } from "@/lib/story-timeline";
 
 describe("3D Garden Story Timeline", () => {
+  it("keeps the flower frame and background stationary through every scene without camera drift or zoom", () => {
+    const fixed = { zOffset: 1.35, y: 0.18, lookY: -0.56, driftX: 0 };
+    for (const reducedMotion of [false, true]) {
+      for (let t = 0; t <= STORY_DURATION; t += 0.25) {
+        expect(evaluateCameraState(t, reducedMotion)).toEqual(fixed);
+      }
+    }
+  });
+
   it("covers all 5 scenes continuously from 0s to STORY_DURATION", () => {
     expect(STORY_SCENES).toHaveLength(5);
     expect(STORY_SCENES[0]?.start).toBe(0);

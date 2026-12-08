@@ -208,19 +208,9 @@ export type CameraTimelineState = {
   driftX: number;
 };
 
-export function evaluateCameraState(t: number, reducedMotion: boolean): CameraTimelineState {
-  // Scene 1: starts wide and zooms in right from the very first scene as the couple walks forward
-  const pZoomStart = smoothRange(t, 0, WALK_END);
-  // Scene 2 -> 3: gently framing the arriving animals while keeping the zoomed-in feel,
-  // then staying steady through Scene 4 & 5 without any additional zoom at the end
-  const pAnimals = smoothRange(t, FACE_READY, BUTTERFLIES_START);
-
-  const zOffset = lerp(1.35, -1.25, pZoomStart) + lerp(0, 0.35, pAnimals);
-  const y = lerp(0.18, 0.04, pZoomStart) + lerp(0, 0.1, pAnimals);
-  const lookY = lerp(-0.56, -0.44, pZoomStart) + lerp(0, -0.06, pAnimals);
-  const driftX = reducedMotion ? 0 : Math.sin(t * 0.32) * 0.18;
-
-  return { zOffset, y, lookY, driftX };
+export function evaluateCameraState(_t: number, _reducedMotion: boolean): CameraTimelineState {
+  // Fixed opening composition: only the humans and animals move, never the scenery.
+  return { zOffset: 1.35, y: 0.18, lookY: -0.56, driftX: 0 };
 }
 
 export type AnimalEntranceSpec = {

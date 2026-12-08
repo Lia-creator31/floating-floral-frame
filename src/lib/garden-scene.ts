@@ -12,7 +12,6 @@ import {
   ANIMAL_SPECS,
   STORY_DURATION,
   BUTTERFLIES_START,
-  FINALE_START,
   HERO_BUTTERFLY_SIZE,
   WALK_DISTANCE,
   WALK_STEPS,
@@ -119,7 +118,6 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
   scene.add(flowerArch.holder);
 
   // Warm golden-hour sunbeams
-  const rays: THREE.Mesh[] = [];
   [
     { x: -6.2, w: 2.3, r: 0.55, o: 0.22 },
     { x: -3.6, w: 1.4, r: 0.48, o: 0.16 },
@@ -139,7 +137,6 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
     m.rotation.z = cfg.r;
     m.renderOrder = -5;
     m.userData["base"] = cfg.o;
-    rays.push(m);
     scene.add(m);
   });
 
@@ -284,84 +281,6 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
     true,
   );
 
-  // Drifting rose petals
-  const PETALS = reduced ? 50 : 130;
-  const petals = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(0.16, 0.16),
-    new THREE.MeshBasicMaterial({
-      map: proc.petal,
-      transparent: true,
-      alphaTest: 0.1,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      toneMapped: false,
-    }),
-    PETALS,
-  );
-  const petalColors = [0xf4a6b0, 0xe96a7a, 0xb3263c, 0xfbd0d5, 0x8d1f33];
-  const petalData = Array.from({ length: PETALS }, (_, i) => {
-    petals.setColorAt(i, new THREE.Color(petalColors[i % petalColors.length]));
-    return {
-      x: (Math.random() - 0.5) * 18,
-      y: Math.random() * 10 - 3,
-      z: Math.random() * 11 - 6,
-      speed: 0.28 + Math.random() * 0.34,
-      sway: Math.random() * 6,
-      spin: new THREE.Vector3(Math.random() * 2, Math.random() * 2, Math.random() * 2),
-      s: 0.7 + Math.random() * 0.8,
-    };
-  });
-  scene.add(petals);
-
-  // Golden sunlit dust motes
-  const DUST = reduced ? 80 : 210;
-  const dustGeo = new THREE.BufferGeometry();
-  const dustPos = new Float32Array(DUST * 3);
-  const dustSeed = new Float32Array(DUST);
-  for (let i = 0; i < DUST; i++) {
-    dustPos[i * 3] = (Math.random() - 0.5) * 16;
-    dustPos[i * 3 + 1] = Math.random() * 7 - 2.5;
-    dustPos[i * 3 + 2] = Math.random() * 10 - 7;
-    dustSeed[i] = Math.random() * 100;
-  }
-  dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({
-    map: proc.dot,
-    size: 0.09,
-    transparent: true,
-    opacity: 0.8,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const dust = new THREE.Points(dustGeo, dustMat);
-  scene.add(dust);
-  const dustBase = dustPos.slice();
-
-  // Floating hearts on tapping the couple
-  type Heart = { sprite: THREE.Sprite; t: number; life: number; vx: number; x0: number; active: boolean };
-  const hearts: Heart[] = Array.from({ length: 20 }, () => {
-    const sprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: proc.heart, transparent: true, depthWrite: false, opacity: 0 }),
-    );
-    sprite.visible = false;
-    scene.add(sprite);
-    return { sprite, t: 0, life: 2.4, vx: 0, x0: 0, active: false };
-  });
-  const burstHearts = (zPos: number) => {
-    let n = 0;
-    for (const h of hearts) {
-      if (h.active) continue;
-      h.active = true;
-      h.t = -n * 0.08;
-      h.life = 2.1 + Math.random() * 1.0;
-      h.x0 = (Math.random() - 0.5) * 1.5;
-      h.vx = (Math.random() - 0.5) * 0.35;
-      h.sprite.position.set(h.x0, GROUND + 2.8, zPos + 0.35);
-      h.sprite.visible = true;
-      if (++n >= 8) break;
-    }
-  };
-
   // Responsive camera sizing
   let baseZ = 10;
   const resize = () => {
@@ -391,8 +310,6 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const pickables = () => [
-    ...(walkingCouple.holder.visible ? [walkingCouple.mesh] : []),
-    ...(facingCouple.holder.visible ? [facingCouple.mesh] : []),
     ...animals.filter((a) => a.card.holder.visible).map((a) => a.card.mesh),
     ...butterflies.filter((b) => b.group.visible).flatMap((b) => [b.left, b.right]),
   ];
@@ -439,8 +356,6 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
     if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) return;
     const obj = pick(e.clientX, e.clientY);
     if (!obj) return;
-    if (obj === facingCouple.mesh) burstHearts(0);
-    if (obj === walkingCouple.mesh) burstHearts(walkingCouple.holder.position.z);
     const animal = obj.userData["animal"] as AnimalActor | undefined;
     if (animal && liveClock - animal.tapHopAt > 0.6) animal.tapHopAt = liveClock;
     const bf = obj.userData["butterfly"] as ButterflyActor | undefined;
@@ -455,7 +370,6 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
   const tmp = new THREE.Vector3();
   const tmp2 = new THREE.Vector3();
   const fwd = new THREE.Vector3();
-  const dummy = new THREE.Object3D();
   let last = performance.now();
 
   const orbitPos = (b: ButterflyActor, t: number, out: THREE.Vector3) =>
@@ -479,7 +393,7 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
     const st = storyTime;
     const t = liveClock;
 
-    // Camera choreography from Scene 1 to Scene 5 (fixed: ignores mouse movement)
+    // Time-invariant camera keeps both separate scenery assets fixed on screen.
     const cam = evaluateCameraState(st, reduced);
     camera.position.set(
       cam.driftX,
@@ -488,12 +402,6 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
     );
     camera.lookAt(0, cam.lookY, 0);
     bg.position.z = camera.position.z - (baseZ - BG_Z);
-
-    // Sunbeams shimmer
-    rays.forEach((r, i) => {
-      (r.material as THREE.MeshBasicMaterial).opacity =
-        (r.userData["base"] as number) * (0.72 + 0.28 * Math.sin(t * 0.65 + i * 1.7));
-    });
 
     // Scene 1 -> 2: Walking 6 steps forward, then stopping and turning face-to-face
     const coupleState = evaluateCoupleState(st);
@@ -670,55 +578,6 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
       b.right.rotation.y = -wingAngle;
     }
 
-    // Falling rose petals (richer drift once butterflies dance)
-    const petalBoost = 1 + smoothRange(st, BUTTERFLIES_START, FINALE_START) * 0.45;
-    for (let i = 0; i < PETALS; i++) {
-      const p = petalData[i];
-      if (!p) continue;
-      p.y -= p.speed * petalBoost * dt;
-      if (p.y < -3.6) {
-        p.y = 7;
-        p.x = (Math.random() - 0.5) * 18;
-      }
-      dummy.position.set(p.x + Math.sin(t * 0.8 + p.sway) * 0.45, p.y, p.z);
-      dummy.rotation.set(t * p.spin.x, t * p.spin.y, t * p.spin.z);
-      dummy.scale.setScalar(p.s);
-      dummy.updateMatrix();
-      petals.setMatrixAt(i, dummy.matrix);
-    }
-    petals.instanceMatrix.needsUpdate = true;
-
-    // Golden dust motes
-    for (let i = 0; i < DUST; i++) {
-      const s = dustSeed[i] ?? 0;
-      dustPos[i * 3] = (dustBase[i * 3] ?? 0) + Math.sin(t * 0.3 + s) * 0.3;
-      dustPos[i * 3 + 1] = (dustBase[i * 3 + 1] ?? 0) + Math.sin(t * 0.22 + s * 1.3) * 0.35;
-    }
-    const dustPosition = dustGeo.getAttribute("position");
-    if (dustPosition) dustPosition.needsUpdate = true;
-    dustMat.opacity = 0.65 + Math.sin(t * 1.3) * 0.15;
-
-    // Interactive floating hearts
-    for (const h of hearts) {
-      if (!h.active) continue;
-      h.t += dt;
-      if (h.t < 0) continue;
-      const p = h.t / h.life;
-      if (p >= 1) {
-        h.active = false;
-        h.sprite.visible = false;
-        continue;
-      }
-      h.sprite.position.set(
-        h.x0 + Math.sin(h.t * 3) * 0.14 + h.vx * h.t,
-        GROUND + 2.8 + h.t * 0.9,
-        h.sprite.position.z,
-      );
-      const s = 0.25 + Math.sin(Math.min(1, p * 4) * Math.PI * 0.5) * 0.12;
-      h.sprite.scale.set(s, s, 1);
-      (h.sprite.material as THREE.SpriteMaterial).opacity = p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85;
-    }
-
     renderer.render(scene, camera);
     if (assetsLoaded && !container.dataset["sceneReady"]) {
       container.dataset["sceneReady"] = "1";
@@ -732,8 +591,22 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
   };
 
   if (import.meta.env.DEV) {
-    const debugWindow = window as Window & { __garden?: { seek: (seconds: number) => void } };
-    debugWindow.__garden = { seek: (seconds) => { playing = false; seekTo(seconds); } };
+    const framing = () => {
+      camera.updateMatrixWorld();
+      scene.updateMatrixWorld(true);
+      const bounds = (object: THREE.Object3D) => {
+        const box = new THREE.Box3().setFromObject(object);
+        return [box.min.clone().project(camera).toArray(), box.max.clone().project(camera).toArray()];
+      };
+      return {
+        arch: bounds(flowerArch.holder),
+        background: bounds(bg),
+        couple: walkingCouple.holder.position.toArray(),
+        animals: animals.map((a) => ({ visible: a.card.holder.visible, position: a.card.holder.position.toArray() })),
+      };
+    };
+    const debugWindow = window as Window & { __garden?: { seek: (seconds: number) => void; framing: typeof framing } };
+    debugWindow.__garden = { seek: (seconds) => { playing = false; seekTo(seconds); }, framing };
   }
 
   return {
